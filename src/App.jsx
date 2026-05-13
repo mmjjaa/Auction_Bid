@@ -4,13 +4,12 @@ import Header from './components/layout/Header'
 import HomePage from './pages/HomePage'
 import NewCasePage from './pages/NewCasePage'
 import CaseDetailPage from './pages/CaseDetailPage'
-import './index.css'
 
 export default function App() {
   return (
     <BrowserRouter>
       <CasesProvider>
-        <div className="min-h-screen bg-gray-50 max-w-lg mx-auto">
+        <div className="min-h-screen bg-app-bg max-w-lg mx-auto">
           <Header />
           <main>
             <Routes>

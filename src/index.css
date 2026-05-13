@@ -1,11 +1,44 @@
 @import "tailwindcss";
 
+@theme {
+  --color-primary:       #4F50C8;
+  --color-primary-dark:  #3D3FAA;
+  --color-primary-light: #EFEFFD;
+  --color-primary-mid:   #7B7DD6;
+  --color-app-bg:        #F4F4FA;
+  --color-card:          #FFFFFF;
+  --color-border:        #E8E8F4;
+  --color-text-main:     #1A1A2E;
+  --color-text-sub:      #6B6B8A;
+  --color-text-muted:    #A0A0BE;
+}
+
 * {
   box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
+  background-color: var(--color-app-bg);
+}
+
+/* 숫자 입력 스피너 제거 */
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+}
+
+/* 탭 선택 하이라이트 제거 (모바일) */
+button, input, textarea {
+  -webkit-tap-highlight-color: transparent;
 }

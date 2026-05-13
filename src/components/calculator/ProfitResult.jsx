@@ -11,12 +11,14 @@ function won(n) {
 
 function Row({ label, value, highlight, sub }) {
   return (
-    <div className={`flex justify-between items-center py-2.5 ${highlight ? 'border-t-2 border-gray-200 mt-1 pt-3' : 'border-b border-gray-100'}`}>
-      <span className={`text-sm ${highlight ? 'font-bold text-gray-900' : 'text-gray-500'} ${sub ? 'pl-3 text-xs' : ''}`}>
-        {sub && <span className="text-gray-300 mr-1">└</span>}
+    <div className={`flex justify-between items-center py-2.5 ${
+      highlight ? 'border-t-2 border-border mt-1 pt-3.5' : 'border-b border-border/50'
+    }`}>
+      <span className={`${sub ? 'pl-3 text-xs text-text-muted' : 'text-sm text-text-sub'} ${highlight ? 'text-sm font-bold text-text-main' : ''}`}>
+        {sub && <span className="text-border mr-1">└</span>}
         {label}
       </span>
-      <span className={`text-sm font-semibold ${highlight ? 'text-gray-900 text-base' : 'text-gray-700'}`}>
+      <span className={`font-semibold ${highlight ? 'text-base text-text-main' : 'text-sm text-text-main'}`}>
         {value}
       </span>
     </div>
@@ -28,13 +30,12 @@ export default function ProfitResult({ bidPrice, result, marketValue }) {
 
   const { acquisitionTax, legalFee, evictionFee, totalCost, margin } = result
   const managementFee = totalCost - bidPrice - acquisitionTax - legalFee - evictionFee
-
   const marginPositive = margin >= 0
 
   return (
-    <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-      <div className="bg-gray-50 px-4 py-3 border-b border-gray-100">
-        <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">실질 취득 비용 분석</p>
+    <div className="bg-white border border-border rounded-2xl overflow-hidden">
+      <div className="bg-app-bg px-4 py-3 border-b border-border">
+        <p className="text-xs font-bold text-text-sub uppercase tracking-wide">실질 취득 비용 분석</p>
       </div>
 
       <div className="px-4 py-1">
@@ -46,17 +47,23 @@ export default function ProfitResult({ bidPrice, result, marketValue }) {
         <Row label="실질 취득가" value={won(totalCost)} highlight />
       </div>
 
-      <div className={`mx-4 my-3 rounded-xl p-4 ${marginPositive ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
+      <div className={`mx-4 mb-4 mt-3 rounded-xl p-4 ${
+        marginPositive ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'
+      }`}>
         <div className="flex justify-between items-center">
           <div>
-            <p className="text-xs font-medium text-gray-500">시세 대비 마진</p>
-            <p className="text-xs text-gray-400 mt-0.5">현재 시세 {won(marketValue)} 기준</p>
+            <p className="text-xs font-semibold text-text-sub">시세 대비 마진</p>
+            <p className="text-xs text-text-muted mt-0.5">현재 시세 {won(marketValue)} 기준</p>
           </div>
-          <p className={`text-2xl font-black ${marginPositive ? 'text-green-600' : 'text-red-600'}`}>
+          <p className={`text-3xl font-black ${marginPositive ? 'text-green-600' : 'text-red-500'}`}>
             {marginPositive ? '+' : ''}{margin}%
           </p>
         </div>
       </div>
+
+      <p className="px-4 pb-3 text-[11px] text-text-muted">
+        ※ 취등록세·법무사 수수료·명도비는 추정값이며 실제와 다를 수 있습니다.
+      </p>
     </div>
   )
 }
