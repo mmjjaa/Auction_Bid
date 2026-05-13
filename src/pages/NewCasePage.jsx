@@ -2,9 +2,11 @@ import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCases } from '../context/CasesContext'
 import { computeChecks, calcRiskScore } from '../utils/scoring'
+import { calcProfitability } from '../utils/calculator'
 import { generateId } from '../utils/uuid'
 import ChecklistItem from '../components/checklist/ChecklistItem'
 import RiskScoreDisplay from '../components/checklist/RiskScoreDisplay'
+import ProfitResult from '../components/calculator/ProfitResult'
 
 const CHECKLIST = [
   { key: 'q1', label: '말소되지 않는 권리 없음', criterion: '유치권·법정지상권·분묘기지권 확인', risk: 'HIGH' },
@@ -17,6 +19,11 @@ const CHECKLIST = [
 ]
 
 const PROPERTY_TYPES = ['아파트', '단독주택', '오피스텔', '상업용건물']
+const VACANCY_OPTIONS = [
+  { value: '공실', label: '공실', sub: '명도비 0원' },
+  { value: '임차인_협조', label: '임차인 협조', sub: '명도비 100만원' },
+  { value: '임차인_비협조', label: '임차인 비협조', sub: '명도비 300만원' },
+]
 
 function parseNum(v) {
   const n = Number(String(v).replace(/,/g, ''))
@@ -53,6 +60,7 @@ export default function NewCasePage() {
 
   const bidPrice = parseNum(form.bidPrice)
   const marketValue = parseNum(form.marketValue)
+  const managementFee = parseNum(form.managementFee)
 
   const fullChecks = useMemo(
     () => computeChecks(form.checks, bidPrice, marketValue),
@@ -60,6 +68,17 @@ export default function NewCasePage() {
   )
 
   const score = useMemo(() => calcRiskScore(fullChecks), [fullChecks])
+
+  const profitResult = useMemo(() => {
+    if (!bidPrice || !marketValue) return null
+    return calcProfitability({
+      bidPrice,
+      marketValue,
+      propertyType: form.propertyType,
+      vacancyStatus: form.vacancyStatus,
+      managementFee,
+    })
+  }, [bidPrice, marketValue, form.propertyType, form.vacancyStatus, managementFee])
 
   function setField(key, value) {
     setForm(f => ({ ...f, [key]: value }))
@@ -86,7 +105,7 @@ export default function NewCasePage() {
       appraisedValue: parseNum(form.appraisedValue),
       bidPrice,
       marketValue,
-      managementFee: parseNum(form.managementFee),
+      managementFee,
       vacancyStatus: form.vacancyStatus,
       memo: form.memo,
       checks: fullChecks,
@@ -104,6 +123,7 @@ export default function NewCasePage() {
       <section>
         <h2 className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-3">기본 정보</h2>
         <div className="space-y-3">
+
           <div>
             <label className="block text-xs font-medium text-gray-600 mb-1">물건 주소 *</label>
             <input
@@ -136,27 +156,61 @@ export default function NewCasePage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3">
-            {[
-              { key: 'appraisedValue', label: '감정가 (원) *', placeholder: '예) 500000000' },
-              { key: 'bidPrice', label: '입찰 예정가 (원) *', placeholder: '예) 400000000' },
-              { key: 'marketValue', label: '현재 시세 (원) *', placeholder: '예) 480000000' },
-            ].map(({ key, label, placeholder }) => (
-              <div key={key}>
-                <label className="block text-xs font-medium text-gray-600 mb-1">{label}</label>
-                <input
-                  type="number"
-                  placeholder={placeholder}
-                  value={form[key]}
-                  onChange={e => setField(key, e.target.value)}
-                  className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-blue-400"
-                />
-                {form[key] && (
-                  <p className="text-xs text-blue-500 mt-0.5">{formatWon(form[key])}</p>
-                )}
-              </div>
-            ))}
+          {[
+            { key: 'appraisedValue', label: '감정가 (원) *', placeholder: '예) 500000000' },
+            { key: 'bidPrice', label: '입찰 예정가 (원) *', placeholder: '예) 400000000' },
+            { key: 'marketValue', label: '현재 시세 (원) *', placeholder: '예) 480000000' },
+          ].map(({ key, label, placeholder }) => (
+            <div key={key}>
+              <label className="block text-xs font-medium text-gray-600 mb-1">{label}</label>
+              <input
+                type="number"
+                placeholder={placeholder}
+                value={form[key]}
+                onChange={e => setField(key, e.target.value)}
+                className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-blue-400"
+              />
+              {form[key] && (
+                <p className="text-xs text-blue-500 mt-0.5">{formatWon(form[key])}</p>
+              )}
+            </div>
+          ))}
+
+          <div>
+            <label className="block text-xs font-medium text-gray-600 mb-1">점유 현황 *</label>
+            <div className="space-y-2">
+              {VACANCY_OPTIONS.map(opt => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setField('vacancyStatus', opt.value)}
+                  className={`w-full flex justify-between items-center px-3 py-2.5 rounded-lg border text-sm transition-colors ${
+                    form.vacancyStatus === opt.value
+                      ? 'bg-blue-50 border-blue-400 text-blue-700'
+                      : 'bg-white border-gray-200 text-gray-700'
+                  }`}
+                >
+                  <span className="font-medium">{opt.label}</span>
+                  <span className="text-xs text-gray-400">{opt.sub}</span>
+                </button>
+              ))}
+            </div>
           </div>
+
+          <div>
+            <label className="block text-xs font-medium text-gray-600 mb-1">체납 관리비 (원)</label>
+            <input
+              type="number"
+              placeholder="없으면 0 또는 빈칸"
+              value={form.managementFee}
+              onChange={e => setField('managementFee', e.target.value)}
+              className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-blue-400"
+            />
+            {form.managementFee && (
+              <p className="text-xs text-blue-500 mt-0.5">{formatWon(form.managementFee)}</p>
+            )}
+          </div>
+
         </div>
       </section>
 
@@ -184,6 +238,34 @@ export default function NewCasePage() {
       <section>
         <h2 className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-3">위험도 점수</h2>
         <RiskScoreDisplay score={score} />
+      </section>
+
+      {/* 수익성 계산 */}
+      <section>
+        <h2 className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-3">수익성 분석</h2>
+        {profitResult ? (
+          <ProfitResult bidPrice={bidPrice} result={profitResult} marketValue={marketValue} />
+        ) : (
+          <div className="bg-gray-50 border border-gray-200 rounded-xl p-5 text-center text-sm text-gray-400">
+            입찰 예정가와 현재 시세를 입력하면<br />수익성이 자동 계산됩니다
+          </div>
+        )}
+      </section>
+
+      {/* 메모 */}
+      <section>
+        <h2 className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-3">메모</h2>
+        <div className="relative">
+          <textarea
+            rows={4}
+            maxLength={500}
+            placeholder="자유롭게 메모를 남겨 보세요"
+            value={form.memo}
+            onChange={e => setField('memo', e.target.value)}
+            className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-blue-400 resize-none"
+          />
+          <span className="absolute bottom-2 right-3 text-xs text-gray-300">{form.memo.length}/500</span>
+        </div>
       </section>
 
       {/* 저장 버튼 */}
